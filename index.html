@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mansion Escape</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0a0a0a, #1a0a2a, #0a0a0a);
+            color: #00ffff; /* Cyan text color */
+            font-family: 'Orbitron', sans-serif; /* Futuristic font */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden; /* Hide scrollbars */
+        }
+
+        h1 {
+            font-size: 3em;
+            text-align: center;
+            text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff, 0 0 30px #00ffff; /* Cyan glow */
+            margin-bottom: 30px;
+        }
+
+        button {
+            background: linear-gradient(45deg, #00aaff, #00ffff);
+            border: 2px solid #00ffff;
+            border-radius: 10px;
+            padding: 15px 30px;
+            font-size: 1.5em;
+            color: #0a0a0a;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            box-shadow: 0 0 15px #00ffff, 0 0 25px #00ffff;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        button:hover {
+            background: linear-gradient(45deg, #00ffff, #00aaff);
+            box-shadow: 0 0 20px #00ffff, 0 0 35px #00ffff;
+            transform: scale(1.05);
+        }
+
+        /* Import futuristic font (e.g., Google Fonts) */
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+    </style>
+</head>
+<body>
+    <h1>
+        Are you ready to play level one of an exciting game <br>
+        where you have to escape a monster coming to catch you 
+    </h1>
+
+    <h1>
+        <a href="game.html">
+            <button>Play</button>
+        </a>
+    </h1>
+</body>
+</html>

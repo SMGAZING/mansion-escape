@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horror Mansion Escape</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+        }
+        canvas {
+            background-color: #000;
+            border: 2px solid #5a5a5a;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            max-width: 90vw;
+            max-height: 80vh;
+        }
+        #game-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+        #message-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.8);
+            border: 2px solid #5a5a5a;
+            border-radius: 8px;
+            padding: 2rem 4rem;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: bold;
+            display: none;
+            z-index: 10;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(145deg, #4f46e5, #3b82f6);
+            border-radius: 9999px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            border: none;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        #controls-info {
+            font-size: 0.9rem;
+            text-align: center;
+            margin-top: 1rem;
+            color: #a0a0a0;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div id="message-box" class="rounded-lg shadow-xl">
+            <h2 id="message-text"></h2>
+            <button id="restart-button" class="btn mt-4">Restart</button>
+        </div>
+        <button id="start-button" class="btn mt-4">Start Game</button>
+    </div>
+    <div id="controls-info">Use the **W, A, S, D** keys or **Arrow Keys** to move. Avoid the red monster and find the green escape hatch!</div>
+
+    <script>
+        // Game constants and variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const messageBox = document.getElementById('message-box');
+        const messageText = document.getElementById('message-text');
+        const restartButton = document.getElementById('restart-button');
+        const startButton = document.getElementById('start-button');
+        
+        let isGameRunning = false;
+        let isGameOver = false;
+        let hasEscaped = false;
+
+        // Player object
+        let player = {
+            x: 50,
+            y: 50,
+            width: 15,
+            height: 15,
+            speed: 2,
+            dx: 0,
+            dy: 0,
+            color: 'white'
+        };
+
+        // Monster object
+        let monster = {
+            x: 650, 
+            y: 450, 
+            width: 20,
+            height: 20,
+            speed: 5, // The monster's speed has been increased to 5 for "flash speed"
+            color: 'red'
+        };
+        
+        // Escape point
+        let escapePoint = {
+            x: 750,
+            y: 550,
+            width: 30,
+            height: 30,
+            color: 'green'
+        };
+
+        // Walls of the mansion
+        let walls = [
+            // Outer walls
+            { x: 0, y: 0, width: 800, height: 10 },
+            { x: 0, y: 590, width: 800, height: 10 },
+            { x: 0, y: 0, width: 10, height: 600 },
+            { x: 790, y: 0, width: 10, height: 600 },
+
+            // Inner walls (a simple maze layout)
+            { x: 100, y: 50, width: 10, height: 200 },
+            { x: 200, y: 250, width: 100, height: 10 },
+            { x: 200, y: 350, width: 200, height: 10 },
+            { x: 400, y: 250, width: 10, height: 200 },
+            { x: 50, y: 350, width: 50, height: 10 },
+            { x: 100, y: 450, width: 10, height: 100 },
+            { x: 200, y: 50, width: 300, height: 10 },
+            { x: 500, y: 50, width: 10, height: 250 },
+            { x: 600, y: 300, width: 100, height: 10 },
+            { x: 600, y: 400, width: 10, height: 100 },
+            { x: 400, y: 500, width: 200, height: 10 },
+            { x: 300, y: 150, width: 100, height: 10 },
+            { x: 300, y: 150, width: 10, height: 100 },
+        ];
+
+        // Key press handling
+        let keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+        
+        // Function to update the player's position based on key presses
+        function updatePlayerPosition() {
+            player.dx = 0;
+            player.dy = 0;
+            if (keys['w'] || keys['W'] || keys['ArrowUp']) {
+                player.dy = -player.speed;
+            }
+            if (keys['s'] || keys['S'] || keys['ArrowDown']) {
+                player.dy = player.speed;
+            }
+            if (keys['a'] || keys['A'] || keys['ArrowLeft']) {
+                player.dx = -player.speed;
+            }
+            if (keys['d'] || keys['D'] || keys['ArrowRight']) {
+                player.dx = player.speed;
+            }
+            
+            // Check for collision with walls before moving
+            let nextPlayerX = player.x + player.dx;
+            let nextPlayerY = player.y + player.dy;
+
+            // Check x-axis movement
+            let canMoveX = true;
+            for (let wall of walls) {
+                if (checkCollision(nextPlayerX, player.y, player.width, player.height, wall.x, wall.y, wall.width, wall.height)) {
+                    canMoveX = false;
+                    break;
+                }
+            }
+            if (canMoveX) {
+                player.x = nextPlayerX;
+            }
+            
+            // Check y-axis movement
+            let canMoveY = true;
+            for (let wall of walls) {
+                if (checkCollision(player.x, nextPlayerY, player.width, player.height, wall.x, wall.y, wall.width, wall.height)) {
+                    canMoveY = false;
+                    break;
+                }
+            }
+            if (canMoveY) {
+                player.y = nextPlayerY;
+            }
+        }
+        
+        // Function to update monster's position (simple chase AI)
+        function updateMonsterPosition() {
+            // Adjust monster's position towards the player
+            let dx = player.x - monster.x;
+            let dy = player.y - monster.y;
+            let angle = Math.atan2(dy, dx);
+            
+            let monsterDx = Math.cos(angle) * monster.speed;
+            let monsterDy = Math.sin(angle) * monster.speed;
+            
+            // Check for collision with walls before moving
+            let nextMonsterX = monster.x + monsterDx;
+            let nextMonsterY = monster.y + monsterDy;
+            
+            let canMoveX = true;
+            for (let wall of walls) {
+                if (checkCollision(nextMonsterX, monster.y, monster.width, monster.height, wall.x, wall.y, wall.width, wall.height)) {
+                    canMoveX = false;
+                    break;
+                }
+            }
+            if (canMoveX) {
+                monster.x = nextMonsterX;
+            }
+            
+            let canMoveY = true;
+            for (let wall of walls) {
+                if (checkCollision(monster.x, nextMonsterY, monster.width, monster.height, wall.x, wall.y, wall.width, wall.height)) {
+                    canMoveY = false;
+                    break;
+                }
+            }
+            if (canMoveY) {
+                monster.y = nextMonsterY;
+            }
+        }
+
+        // Function for collision detection between two rectangles
+        function checkCollision(x1, y1, w1, h1, x2, y2, w2, h2) {
+            return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
+        }
+
+        // Function to draw all game elements
+        function draw() {
+            // Clear the canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw walls
+            ctx.fillStyle = '#5a5a5a';
+            for (let wall of walls) {
+                ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+            }
+
+            // Draw player
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // Draw monster
+            ctx.fillStyle = monster.color;
+            ctx.fillRect(monster.x, monster.y, monster.width, monster.height);
+
+            // Draw escape point
+            ctx.fillStyle = escapePoint.color;
+            ctx.fillRect(escapePoint.x, escapePoint.y, escapePoint.width, escapePoint.height);
+        }
+
+        // Main game loop
+        function gameLoop() {
+            if (!isGameRunning) return;
+            
+            updatePlayerPosition();
+            updateMonsterPosition();
+            
+            // Check for game over (monster catches player)
+            if (checkCollision(player.x, player.y, player.width, player.height, monster.x, monster.y, monster.width, monster.height)) {
+                isGameOver = true;
+                isGameRunning = false;
+                showMessage("Game Over!");
+            }
+            
+            // Check for win (player reaches escape point)
+            if (checkCollision(player.x, player.y, player.width, player.height, escapePoint.x, escapePoint.y, escapePoint.width, escapePoint.height)) {
+                hasEscaped = true;
+                isGameRunning = false;
+                showMessage("You Escaped!");
+            }
+            
+            draw();
+            
+            // Continue the loop if the game is still running
+            if (isGameRunning) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+        
+        // Function to display messages and restart button
+        function showMessage(message) {
+            messageText.textContent = message;
+            messageBox.style.display = 'block';
+        }
+        
+        // Function to hide messages
+        function hideMessage() {
+            messageBox.style.display = 'none';
+        }
+        
+        // Function to reset the game state
+        function resetGame() {
+            player.x = 50;
+            player.y = 50;
+            monster.x = 650; 
+            monster.y = 450; 
+            isGameOver = false;
+            hasEscaped = false;
+            hideMessage();
+            draw();
+        }
+
+        // Event listener for the restart button
+        restartButton.addEventListener('click', () => {
+            resetGame();
+            startGame();
+        });
+
+        // Event listener for the start button
+        startButton.addEventListener('click', () => {
+            startButton.style.display = 'none';
+            resetGame();
+            startGame();
+        });
+
+        // Function to start the game
+        function startGame() {
+            isGameRunning = true;
+            gameLoop();
+        }
+
+        // Handle window resize to make the canvas responsive
+        function resizeCanvas() {
+            const container = document.getElementById('game-container');
+            const newWidth = Math.min(window.innerWidth * 0.9, 800);
+            const newHeight = Math.min(window.innerHeight * 0.8, 600);
+            canvas.width = newWidth;
+            canvas.height = newHeight;
+            
+            // Redraw everything after resizing
+            draw();
+        }
+        
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function() {
+            resizeCanvas();
+            // Initial draw to show the game before it starts
+            draw();
+        };
+    </script>
+</body>
+</html>
